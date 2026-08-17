@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Galería de Recuerdos | La Lista de Mario Hugo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="logo">
+      <span class="logo-icon">🐾</span>
+      <div class="logo-text">
+        <strong>MARIO HUGO</strong>
+        <small>Galería de Aventuras</small>
+      </div>
+    </div>
+    <nav>
+      <a href="index.html">← Volver al Inicio</a>
+      <a href="index.html#aventuras">Aventuras</a>
+    </nav>
+  </header>
+
+  <!-- HERO DE LA GALERÍA -->
+  <section class="gallery-hero">
+    <h1>NUESTROS RECUERDOS 📸</h1>
+    <p>Fotos y momentos de los viajes, salidas y experiencias completadas juntas.</p>
+  </section>
+
+  <!-- FILTROS Y BÚSQUEDA -->
+  <main class="main-container">
+    <div class="section-header">
+      <h2>Álbum de Fotos</h2>
+      <div class="controls">
+        <div class="filter-group">
+          <label for="gallery-filter">Categoría:</label>
+          <select id="gallery-filter" onchange="filterGallery()">
+            <option value="all">Todas</option>
+            <option value="viaje">Viajes ✈️</option>
+            <option value="salida">Salidas ☕</option>
+            <option value="naturaleza">Naturaleza 🌲</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- CUADRÍCULA DE FOTOS -->
+    <div class="gallery-grid" id="gallery-grid">
+      
+      <!-- EJEMPLO DE FOTO 1 -->
+      <div class="gallery-card" data-category="viaje">
+        <div class="gallery-img-wrapper">
+          <img src="assets/mario-hugo-mision.jpg" alt="Aventura en la montaña" class="gallery-img">
+          <span class="gallery-tag">Viajes ✈️</span>
+        </div>
+        <div class="gallery-info">
+          <h3>Escapada a la Montaña</h3>
+          <p class="gallery-date">📅 Agosto 2026</p>
+          <p class="gallery-desc">Un día increíble explorando paisajes verdes y respirando aire puro.</p>
+        </div>
+      </div>
+
+      <!-- EJEMPLO DE FOTO 2 -->
+      <div class="gallery-card" data-category="salida">
+        <div class="gallery-img-wrapper">
+          <img src="assets/hero-banner.jpg" alt="Tarde de café" class="gallery-img">
+          <span class="gallery-tag">Salidas ☕</span>
+        </div>
+        <div class="gallery-info">
+          <h3>Tarde de Café y Charla</h3>
+          <p class="gallery-date">📅 Julio 2026</p>
+          <p class="gallery-desc">Probando cafés especiales y planificando los siguientes destinos.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>Hecho con ❤️ y evaluado por 🐾 Perritos | La Lista de Mario Hugo</p>
+  </footer>
+
+  <!-- SCRIPT DE FILTRADO SENCILO -->
+  <script>
+    function filterGallery() {
+      const selected = document.getElementById('gallery-filter').value;
+      const cards = document.querySelectorAll('.gallery-card');
+
+      cards.forEach(card => {
+        const category = card.getAttribute('data-category');
+        if (selected === 'all' || category === selected) {
+          card.style.display = 'block';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+  </script>
+</body>
+</html>

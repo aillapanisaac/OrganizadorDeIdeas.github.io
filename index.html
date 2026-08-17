@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>La Lista de Mario Hugo — Nuestras Aventuras</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- HEADER / NAVBAR -->
+  <header class="navbar">
+    <div class="logo">
+      <span class="logo-icon">🐾</span>
+      <div class="logo-text">
+        <strong>MARIO HUGO</strong>
+        <small>Nuestras aventuras, nuestros recuerdos.</small>
+      </div>
+    </div>
+    <nav>
+      <a href="#inicio">Inicio</a>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#aventuras">Aventuras</a>
+      <!-- <a href="galeria.html" class="btn-primary">Galería 📸</a> -->
+      <!-- <button class="btn-primary" onclick="obtenerAventuraAleatoria()">🎲 ¿Qué hacemos hoy?</button>-->
+    </nav>
+  </header>
+
+<!-- HERO SECTION -->
+  <section id="inicio" class="hero">
+    <div class="hero-content">
+      <span class="tagline">Planes, aventuras y momentos que queremos vivir juntos.</span>
+      <h1>LA LISTA DE<br><span class="highlight">MARIO HUGO</span> ❤️🐾</h1>
+      <p>Organizamos nuestras ideas, las evaluamos con perritos y elegimos nuestras favoritas para crear recuerdos inolvidables.</p>
+      <div class="hero-buttons">
+        <a href="#aventuras" class="btn-primary">Ver nuestras aventuras ❤️</a>
+        <a href="#como-funciona" class="btn-outline">¿Cómo funciona? 🐾</a>
+      </div>
+    </div>
+    <!-- <div class="hero-illustration">
+      <div class="card-hero-img">
+        <img src="assets/hero-banner.jpg" alt="Ilustración" class="hero-img">
+      </div>
+    </div>-->
+
+    <!-- SECCIÓN DE MASCOTA / VOCERO DE LA WEB -->
+<div class="mario-hugo-card">
+  <img src="assets/mario-hugo-mision.jpg" alt="Mario Hugo de 31 Minutos reportando desde el paisaje" class="mario-hugo-img">
+  <p class="speech-bubble">¡Adelante con los estudios! La aventura nos espera. 🐾❤️</p>
+</div>
+  </section>
+
+  <!-- METODO DE PRIORIZACION -->
+  <section id="como-funciona" class="method-section">
+    <h2>¿CÓMO ELEGIMOS NUESTRAS AVENTURAS?</h2>
+    <p class="method-subtitle">Usamos un sistema simple evaluando de 1 a 5 🐾 Perritos por categoría:</p>
+    
+    <div class="method-equation-container">
+      <div class="method-card">
+        <span class="method-icon">❤️</span>
+        <h3>GANAS</h3>
+        <p>¿Cuántas ganas tenemos de hacerlo?</p>
+      </div>
+
+      <span class="math-operator">+</span>
+
+      <div class="method-card">
+        <span class="method-icon">⭐</span>
+        <h3>IMPACTO</h3>
+        <p>¿Qué tan especial será esta experiencia?</p>
+      </div>
+
+      <span class="math-operator">+</span>
+
+      <div class="method-card">
+        <span class="method-icon">💰</span>
+        <h3>ACCESIBILIDAD</h3>
+        <p>¿Qué tan económico es para el bolsillo?</p>
+      </div>
+
+      <span class="math-operator">+</span>
+
+      <div class="method-card">
+        <span class="method-icon">📅</span>
+        <h3>FACTIBILIDAD</h3>
+        <p>¿Qué tan fácil es hacerlo ahora?</p>
+      </div>
+
+      <span class="math-operator">=</span>
+
+      <div class="method-card result-card">
+        <span class="method-icon">🏆</span>
+        <h3>PUNTAJE TOTAL</h3>
+        <p>Máximo 20 🐾 Perritos de felicidad</p>
+      </div>
+    </div>
+
+
+    <div class="score-summary-banner">
+      <span>🏆 <strong>PUNTAJE TOTAL:</strong> Máximo 20 🐾 Perritos de felicidad</span>
+    </div>
+  </section>
+
+  <!-- CONTENEDOR PRINCIPAL DE AVENTURAS -->
+  <section id="aventuras" class="main-container">
+    <div class="section-header">
+      <h2>Nuestra Lista de Aventuras</h2>
+      
+      <!-- FILTROS Y CONTROLES -->
+      <div class="controls">
+        <div class="filter-group">
+          <label for="filter-category">Categoría:</label>
+          <select id="filter-category" onchange="filtrarAventuras()">
+            <option value="todos">Todas las categorías</option>
+            <option value="Viajes">Viajes ✈️</option>
+            <option value="Naturaleza">Naturaleza 🏕️</option>
+            <option value="Gastronomía">Gastronomía 🍝</option>
+            <option value="Entretenimiento">Entretenimiento 🎟️</option>
+            <option value="Relax">Relax 🧘</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="sort-by">Ordenar por:</label>
+          <select id="sort-by" onchange="filtrarAventuras()">
+            <option value="score-desc">Mayor Puntaje (🐾)</option>
+            <option value="score-asc">Menor Puntaje (🐾)</option>
+            <option value="nombre">Nombre (A-Z)</option>
+          </select>
+        </div>
+
+         <!--<button class="btn-secondary" onclick="abrirModalAgregar()">+ Agregar Plan</button>-->
+      </div>
+    </div>
+
+    <!-- GRID DE TARJETAS -->
+    <div id="grid-aventuras" class="cards-grid">
+      <!-- Se genera dinámicamente desde main.js -->
+    </div>
+  </section>
+
+  <!-- MODAL / ALEATORIO -->
+  <div id="random-modal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="cerrarModal()">&times;</span>
+      <h3>🐾 ¡La Aventura Sugerida Hoy es!</h3>
+      <div id="random-result"></div>
+    </div>
+  </div>
+
+  <!-- MODAL AGREGAR PLAN -->
+  <div id="add-modal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="cerrarModalAgregar()">&times;</span>
+      <h3>Nuevo Plan para Mario Hugo 🐾</h3>
+      <form id="add-form" onsubmit="guardarNuevoPlan(event)">
+        <input type="text" id="plan-titulo" placeholder="Título de la aventura (ej. Viaje a la playa)" required>
+        <select id="plan-categoria" required>
+          <option value="Viajes">Viajes</option>
+          <option value="Naturaleza">Naturaleza</option>
+          <option value="Gastronomía">Gastronomía</option>
+          <option value="Entretenimiento">Entretenimiento</option>
+          <option value="Relax">Relax</option>
+        </select>
+        <input type="url" id="plan-imagen" placeholder="URL de Imagen (opcional)">
+        
+        <div class="form-scores">
+          <label>❤️ Ganas (1-5 🐾): <input type="number" id="score-ganas" min="1" max="5" value="5" required></label>
+          <label>⭐ Impacto (1-5 🐾): <input type="number" id="score-impacto" min="1" max="5" value="4" required></label>
+          <label>💰 Accesibilidad (1-5 🐾): <input type="number" id="score-costo" min="1" max="5" value="4" required></label>
+          <label>📅 Factibilidad (1-5 🐾): <input type="number" id="score-factibilidad" min="1" max="5" value="4" required></label>
+        </div>
+
+        <button type="submit" class="btn-primary">Guardar Aventura 🐾</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>🐾 La Lista de Mario Hugo — Creado para nuestras aventuras.</p>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
