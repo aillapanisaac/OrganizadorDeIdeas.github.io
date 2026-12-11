@@ -5,10 +5,13 @@
 // =====================================================
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import {
+  initializeAppCheck, ReCaptchaEnterpriseProvider
+} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app-check.js';
+import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
 import {
-  getFirestore, collection, doc, onSnapshot, setDoc, serverTimestamp
+  getFirestore, collection, doc, onSnapshot, setDoc, serverTimestamp, deleteField
 } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
 
 // Configuración pública del proyecto (no es una contraseña: las reglas protegen los datos)
@@ -29,7 +32,28 @@ const EDITORES = [
   'a0b44d9ff57af5d5e99ab2b15122af2d426091273e5feb373de3ba162ab8ef4d'
 ];
 
+// Clave de sitio de reCAPTCHA (Fraud Defense). Es pública y solo funciona en aillapanisaac.github.io
+const RECAPTCHA_SITE_KEY = '6LdjPkUuAAAAAJqo5pda9MVFoM-ItdyxTXC0fYa2';
+
 const app = initializeApp(firebaseConfig);
+
+// ---------- App Check ----------
+// Hace que Firebase acepte solo consultas que vienen de esta página real.
+// En el PC (localhost) reCAPTCHA no funciona, así que se usa un "token de depuración":
+// la consola del navegador (F12) muestra "AppCheck debug token: ..." y ese código
+// se registra UNA vez en Firebase → App Check → Apps → ⋮ → Administrar tokens de depuración.
+// Ese código es privado: no lo copies en el código ni lo subas a GitHub.
+const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+if (enLocal) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+
+try {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
+    isTokenAutoRefreshEnabled: true
+  });
+} catch (err) {
+  console.warn('App Check no se pudo iniciar:', err);
+}
 const auth = getAuth(app);
 const db = getFirestore(app);
 const planesRef = collection(db, 'planes');
@@ -37,6 +61,7 @@ const planesRef = collection(db, 'planes');
 let usuario = null;
 let esEditor = false;
 let conectado = false;
+let ultimoSnap = null;
 
 // ---------- Utilidades ----------
 async function huella(texto) {
@@ -109,6 +134,7 @@ onAuthStateChanged(auth, async (u) => {
   esEditor = !!u && u.emailVerified && EDITORES.includes(await huella(u.email || ''));
   pintarSesion();
   activarModoEditor(esEditor);
+  limpiarCorreosGuardados();
   if (u && !esEditor) aviso('Puedes ver la lista, pero solo los dueños pueden editarla 🐾');
   if (u && esEditor) aviso(`¡Hola, ${nombreCorto(u)}! Ya puedes editar los puntajes 🐾`, 'ok');
 });
@@ -120,6 +146,8 @@ onSnapshot(planesRef, (snap) => {
   // Si el cambio lo acabamos de hacer nosotros, la tarjeta ya se actualizó sola
   if (snap.metadata.hasPendingWrites) return;
   conectado = true;
+  ultimoSnap = snap;
+  limpiarCorreosGuardados();
   const lista = snap.docs.map(d => {
     const datos = d.data();
     return { ...datos, id: datos.id ?? Number(d.id) };
@@ -130,14 +158,33 @@ onSnapshot(planesRef, (snap) => {
   aviso('No se pudo conectar con la base de datos. Se muestran los planes guardados en la página.', 'error');
 });
 
-// Guarda el plan completo (si aún no existía en Firebase, lo crea)
+// Limpieza: versiones anteriores guardaban el correo de quien editaba en "actualizadoPor".
+// Cuando entra uno de los dueños, se borra ese campo de todos los planes que lo tengan.
+let limpiando = false;
+async function limpiarCorreosGuardados() {
+  if (!esEditor || !ultimoSnap || limpiando) return;
+  const conCorreo = ultimoSnap.docs.filter(d => 'actualizadoPor' in d.data());
+  if (!conCorreo.length) return;
+  limpiando = true;
+  try {
+    await Promise.all(conCorreo.map(d => setDoc(d.ref, { actualizadoPor: deleteField() }, { merge: true })));
+  } catch (err) {
+    console.warn('No se pudo limpiar:', err);
+  } finally {
+    limpiando = false;
+  }
+}
+
+// Guarda el plan completo (si aún no existía en Firebase, lo crea).
+// Ojo: los planes los puede leer cualquiera, así que aquí NO se guardan correos
+// ni otros datos personales. Si un plan antiguo tenía "actualizadoPor", se borra.
 async function guardarEnNube(plan, extra = {}) {
   const { actualizado, actualizadoPor, ...datos } = plan;
   await setDoc(doc(planesRef, String(plan.id)), {
     ...datos,
     ...extra,
     actualizado: serverTimestamp(),
-    actualizadoPor: usuario.email
+    actualizadoPor: deleteField()
   }, { merge: true });
 }
 
