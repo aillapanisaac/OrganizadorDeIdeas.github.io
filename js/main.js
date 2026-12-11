@@ -182,14 +182,23 @@ function iniciarContadorJuntos() {
 function animarHero() {
   if (!animar) return;
 
-  const tl = sinBloquear(gsap.timeline({ defaults: { ease: 'power3.out' } }));
-  tl.from('.navbar', { y: -30, opacity: 0, duration: 0.5 })
-    .from('.tagline', { y: 16, opacity: 0, duration: 0.4 }, '-=0.2')
-    .from('.hero h1 .line', { y: 50, opacity: 0, duration: 0.7, stagger: 0.12 }, '-=0.2')
+  // Solo movimiento, sin tocar la opacidad: el contenido del inicio se ve siempre,
+  // aunque la animación no llegue a correr.
+  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+  tl.from('.tagline', { y: 16, duration: 0.4 })
+    .from('.hero h1 .line', { y: 40, duration: 0.7, stagger: 0.12 }, '-=0.2')
     .from('.hero h1 .highlight', { rotate: -12, scale: 0.85, duration: 0.6, ease: 'back.out(2.5)' }, '-=0.45')
-    .from('.hero-content p, .hero-buttons', { y: 20, opacity: 0, duration: 0.5, stagger: 0.1 }, '-=0.4')
-    .from('.mario-hugo-card', { y: -120, rotate: -18, opacity: 0, duration: 0.9, ease: 'bounce.out' }, 0.35)
-    .from('.speech-bubble', { scale: 0, transformOrigin: '0% 100%', duration: 0.5, ease: 'back.out(3)' }, '-=0.15');
+    .from('.hero-content p, .hero-buttons', { y: 20, duration: 0.5, stagger: 0.1 }, '-=0.4')
+    .from('.mario-hugo-card', { y: -60, rotate: -12, duration: 0.9, ease: 'bounce.out' }, 0.2)
+    .from('.speech-bubble', { scale: 0.6, transformOrigin: '0% 100%', duration: 0.5, ease: 'back.out(3)' }, '-=0.15');
+
+  // Seguro: a los 2,5 s todo queda en su lugar final, pase lo que pase
+  setTimeout(() => {
+    tl.progress(1).kill();
+    gsap.set('.tagline, .hero h1 .line, .hero h1 .highlight, .hero-content p, .hero-buttons, .speech-bubble',
+      { clearProps: 'transform,opacity' });
+    gsap.set('.mario-hugo-card', { clearProps: 'transform,opacity' });
+  }, 2500);
 }
 
 // ---------- Utilidades ----------
