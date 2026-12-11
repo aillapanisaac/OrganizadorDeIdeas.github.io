@@ -18,17 +18,14 @@ const CRITERIOS = [
 
 // Animaciones solo si GSAP cargó y la persona no pidió reducir movimiento
 // Preferencia de animaciones:
-//  - "on"  → siempre animado (aunque el sistema tenga "reducir movimiento")
-//  - "off" → sin animaciones
-//  - sin elegir → sigue el ajuste del sistema
+//  - por defecto están encendidas
+//  - "off" → sin animaciones (se elige con el botón 🐾 del menú)
 const PREF_ANIMACIONES = 'mario_hugo_animaciones';
 
 function animacionesActivas() {
   let pref = null;
   try { pref = localStorage.getItem(PREF_ANIMACIONES); } catch (e) {}
-  if (pref === 'on') return true;
-  if (pref === 'off') return false;
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return pref !== 'off';
 }
 
 function alternarAnimaciones() {
@@ -43,10 +40,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const activas = animacionesActivas();
   btn.setAttribute('aria-pressed', activas);
   btn.title = activas ? 'Apagar animaciones' : 'Encender animaciones';
+  btn.setAttribute('aria-label', btn.title);
   btn.querySelector('.toggle-estado').textContent = activas ? 'On' : 'Off';
 });
 
 const animar = typeof window.gsap !== 'undefined' && animacionesActivas();
+
+// Algunos navegadores (pestañas en segundo plano, vistas integradas en apps) no
+// entregan cuadros de animación. Sin esto, lo que empieza invisible se quedaría invisible.
+// Si en 1 segundo la animación no avanzó, se salta al final y el contenido se ve igual.
+function sinBloquear(anim) {
+  const cuadroInicial = gsap.ticker.frame;
+  setTimeout(() => {
+    if (gsap.ticker.frame - cuadroInicial < 3 && anim.progress() < 1) anim.progress(1);
+  }, 1000);
+  return anim;
+}
 const hayScroll = animar && typeof window.ScrollTrigger !== 'undefined';
 if (hayScroll) gsap.registerPlugin(ScrollTrigger);
 
@@ -150,14 +159,14 @@ function pintarContador(t, animarNumero) {
   if (animarNumero && animar) {
     const contador = { valor: 0 };
     contadorAnimando = true;
-    gsap.to(contador, {
+    sinBloquear(gsap.to(contador, {
       valor: t.dias,
       duration: 1.6,
       ease: 'power2.out',
       delay: 0.6,
       onUpdate: () => { elDias.textContent = fmt(Math.round(contador.valor)); },
       onComplete: () => { contadorAnimando = false; }
-    });
+    }));
   } else if (!contadorAnimando) {
     elDias.textContent = fmt(t.dias);
   }
@@ -173,7 +182,7 @@ function iniciarContadorJuntos() {
 function animarHero() {
   if (!animar) return;
 
-  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+  const tl = sinBloquear(gsap.timeline({ defaults: { ease: 'power3.out' } }));
   tl.from('.navbar', { y: -30, opacity: 0, duration: 0.5 })
     .from('.tagline', { y: 16, opacity: 0, duration: 0.4 }, '-=0.2')
     .from('.hero h1 .line', { y: 50, opacity: 0, duration: 0.7, stagger: 0.12 }, '-=0.2')
@@ -259,19 +268,19 @@ function renderizarAventuras(lista) {
   const barras = container.querySelectorAll('.meter i');
 
   const entrar = () => {
-    gsap.from(tarjetas, { y: 30, opacity: 0, duration: 0.5, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity' });
-    gsap.from(barras, { scaleX: 0, duration: 0.8, delay: 0.25, stagger: 0.02, ease: 'power2.out' });
+    sinBloquear(gsap.from(tarjetas, { y: 30, opacity: 0, duration: 0.5, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity' }));
+    sinBloquear(gsap.from(barras, { scaleX: 0, duration: 0.8, delay: 0.25, stagger: 0.02, ease: 'power2.out' }));
   };
 
   // La primera vez esperamos a que la lista entre en pantalla
+  // (las tarjetas no se ocultan antes: si algo falla, igual se ven)
   if (primeraVez && hayScroll) {
     primeraVez = false;
-    gsap.set(tarjetas, { opacity: 0 });
     ScrollTrigger.create({
       trigger: container,
       start: 'top 85%',
       once: true,
-      onEnter: () => { gsap.set(tarjetas, { opacity: 1 }); entrar(); }
+      onEnter: entrar
     });
   } else {
     entrar();
@@ -304,7 +313,7 @@ function abrirModal(id) {
   const modal = document.getElementById(id);
   modal.style.display = 'flex';
   if (animar) {
-    gsap.fromTo(modal, { opacity: 0 }, { opacity: 1, duration: 0.2 });
+    sinBloquear(gsap.fromTo(modal, { opacity: 0 }, { opacity: 1, duration: 0.2 }));
     gsap.fromTo(modal.querySelector('.modal-content'),
       { y: 40, scale: 0.95 },
       { y: 0, scale: 1, duration: 0.4, ease: 'back.out(2)' });
@@ -314,7 +323,7 @@ function abrirModal(id) {
 function cerrarModalPorId(id) {
   const modal = document.getElementById(id);
   if (!animar) { modal.style.display = 'none'; return; }
-  gsap.to(modal, { opacity: 0, duration: 0.15, onComplete: () => { modal.style.display = 'none'; } });
+  sinBloquear(gsap.to(modal, { opacity: 0, duration: 0.15, onComplete: () => { modal.style.display = 'none'; } }));
 }
 
 function obtenerAventuraAleatoria() {

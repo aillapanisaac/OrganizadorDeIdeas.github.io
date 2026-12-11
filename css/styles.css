@@ -80,6 +80,7 @@ img { max-width: 100%; display: block; }
   top: 0;
   z-index: 100;
   background: rgba(238, 241, 247, 0.88);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
 }
@@ -1034,8 +1035,10 @@ footer {
     padding: 0.7rem 4%;
   }
 
-  nav { width: 100%; justify-content: center; }
-  nav a { padding: 6px 10px; font-size: 0.9rem; }
+  nav { width: 100%; justify-content: center; flex-wrap: wrap; gap: 2px; }
+  nav a { padding: 6px 9px; font-size: 0.88rem; white-space: nowrap; }
+  .toggle-anim { margin-left: 2px; padding: 5px 6px 5px 10px; }
+  .toggle-label { display: none; }
 
   .hero-buttons { flex-direction: column; }
   .hero-buttons a { width: 100%; }
