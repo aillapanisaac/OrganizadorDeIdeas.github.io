@@ -13,26 +13,39 @@
 
   <!-- HEADER / NAVBAR -->
   <header class="navbar">
-    <div class="logo">
-      <span class="logo-icon">🐾</span>
-      <div class="logo-text">
-        <strong>MARIO HUGO</strong>
-        <small>Aventuras y recuerdos.</small>
-      </div>
-    </div>
-    <nav>
+    <a href="#inicio" class="logo" aria-label="La lista de Mario Hugo, ir al inicio">
+      <span class="logo-icon" aria-hidden="true">
+        <svg viewBox="0 0 32 32">
+          <ellipse cx="9" cy="11" rx="3.2" ry="4.2" transform="rotate(-18 9 11)"/>
+          <ellipse cx="15.5" cy="7.5" rx="3.2" ry="4.4"/>
+          <ellipse cx="22" cy="11" rx="3.2" ry="4.2" transform="rotate(18 22 11)"/>
+          <ellipse cx="25.5" cy="18" rx="2.8" ry="3.6" transform="rotate(30 25.5 18)"/>
+          <path d="M15.5 15c-4.6 0-8.3 5.2-8.3 8.6 0 2.6 2 3.6 4.2 3.6 1.7 0 2.6-.9 4.1-.9s2.4.9 4.1.9c2.2 0 4.2-1 4.2-3.6 0-3.4-3.7-8.6-8.3-8.6z"/>
+        </svg>
+      </span>
+      <span class="logo-text">
+        <strong>Mario Hugo</strong>
+        <small>Aventuras y recuerdos</small>
+      </span>
+    </a>
+
+    <nav class="nav-links" aria-label="Secciones">
       <a href="#inicio">Inicio</a>
       <a href="#juntos">Juntos</a>
       <a href="#como-funciona">Cómo funciona</a>
       <a href="#aventuras">Planes</a>
-      <button id="toggle-animaciones" class="toggle-anim" type="button" aria-pressed="false" onclick="alternarAnimaciones()">
-        🐾 <span class="toggle-label">Animaciones</span> <span class="toggle-estado">Off</span>
+      <!-- <a href="galeria.html">Galería 📸</a> -->
+      <!-- <button class="btn-primary" onclick="obtenerAventuraAleatoria()">🎲 ¿Qué hacemos hoy?</button>-->
+    </nav>
+
+    <div class="nav-actions">
+      <button id="toggle-animaciones" class="icon-btn toggle-anim" type="button" aria-pressed="false" onclick="alternarAnimaciones()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15.2l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18.5 14.5l.9 2.2 2.1.8-2.1.8-.9 2.2-.9-2.2-2.1-.8 2.1-.8z"/></svg>
+        <span class="toggle-estado">Off</span>
       </button>
       <!-- Sesión con Google (lo maneja js/firebase.js) -->
       <div class="auth-box" id="auth-box"></div>
-      <!-- <a href="galeria.html" class="btn-primary">Galería 📸</a> -->
-      <!-- <button class="btn-primary" onclick="obtenerAventuraAleatoria()">🎲 ¿Qué hacemos hoy?</button>-->
-    </nav>
+    </div>
   </header>
 
 <!-- HERO SECTION -->
@@ -159,11 +172,6 @@
       </div>
     </div>
 
-    <!-- Solo aparece la primera vez, si Firebase está vacío y entró uno de los dueños -->
-    <div class="migrar-box" id="migrar-box" hidden>
-      <p>La base de datos está vacía. ¿Subimos los planes actuales de la página para empezar a editarlos?</p>
-      <button class="btn-primary" type="button" id="btn-migrar">Subir los planes</button>
-    </div>
 
     <!-- GRID DE TARJETAS (el escenario permite que los personajes caminen encima) -->
     <div class="plans-stage" id="plans-stage">

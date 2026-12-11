@@ -73,13 +73,13 @@ img { max-width: 100%; display: block; }
 /* ===================== NAVBAR ===================== */
 .navbar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 0.9rem 5%;
+  gap: 24px;
+  padding: 0.75rem 5%;
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(238, 241, 247, 0.88);
+  background: rgba(238, 241, 247, 0.9);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
@@ -91,6 +91,7 @@ img { max-width: 100%; display: block; }
   gap: 10px;
   text-decoration: none;
   color: inherit;
+  margin-right: auto;
 }
 
 .logo-icon {
@@ -98,19 +99,27 @@ img { max-width: 100%; display: block; }
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  background: var(--sun);
-  font-size: 1.2rem;
-  transform: rotate(-12deg);
+  border-radius: 12px;
+  background: var(--ink);
+  flex-shrink: 0;
+  transition: transform 0.2s;
 }
 
+.logo-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: var(--sun);
+}
+
+.logo:hover .logo-icon { transform: rotate(-8deg); }
+
 .logo-text strong {
+  display: block;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.15rem;
   letter-spacing: -0.02em;
-  display: block;
-  line-height: 1.1;
+  line-height: 1.05;
 }
 
 .logo-text small {
@@ -118,93 +127,151 @@ img { max-width: 100%; display: block; }
   color: var(--ink-soft);
 }
 
-nav {
+.nav-links {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
 }
 
-nav a {
+.nav-links a {
   text-decoration: none;
   color: var(--ink);
   font-weight: 600;
   font-size: 0.95rem;
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-radius: 999px;
+  white-space: nowrap;
   transition: background 0.2s;
 }
 
-nav a:hover { background: var(--paper-2); }
+.nav-links a:hover { background: var(--paper-2); }
 
-.toggle-anim {
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 0.88rem;
-  color: var(--ink);
-  background: var(--card);
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  padding: 6px 8px 6px 12px;
-  display: inline-flex;
+.nav-actions {
+  display: flex;
   align-items: center;
   gap: 8px;
-  cursor: pointer;
-  margin-left: 6px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
 }
+
+/* Botón redondo solo con ícono */
+.icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.icon-btn:hover { border-color: var(--ink); transform: translateY(-1px); }
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Animaciones: estrella + puntito de estado */
+.toggle-anim svg { fill: var(--ink-soft); stroke: none; }
+.toggle-anim[aria-pressed="true"] svg { fill: var(--sun); stroke: var(--ink); stroke-width: 1.2; }
 
 .toggle-estado {
-  font-size: 0.78rem;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--paper-2);
-  color: var(--ink-soft);
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line);
+  border: 2px solid var(--card);
+  font-size: 0;
+  overflow: hidden;
 }
 
-.toggle-anim[aria-pressed="true"] .toggle-estado {
-  background: var(--mint);
-  color: #fff;
-}
+.toggle-anim[aria-pressed="true"] .toggle-estado { background: var(--mint); }
 
-/* ===================== SESIÓN Y EDICIÓN ===================== */
+/* Sesión */
 .auth-box {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  margin-left: 6px;
+  gap: 8px;
 }
 
 .auth-btn {
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 0.88rem;
-  color: #fff;
-  background: var(--ink);
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  padding: 6px 14px;
-  cursor: pointer;
-}
-
-.auth-salir {
-  background: transparent;
-  color: var(--ink);
-}
-
-.auth-user {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-family: var(--font-body);
   font-weight: 700;
-  font-size: 0.88rem;
-  white-space: nowrap;
+  font-size: 0.9rem;
+  color: #fff;
+  background: var(--ink);
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 16px 9px 12px;
+  cursor: pointer;
+  transition: transform 0.15s;
 }
 
-.auth-user img {
-  width: 26px;
-  height: 26px;
+.auth-btn:hover { transform: translateY(-1px); }
+
+.auth-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.auth-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--sun);
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.auth-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Lápiz pequeño cuando la cuenta puede editar */
+.auth-avatar.es-editor::after {
+  content: "✏️";
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  font-size: 0.65rem;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
   border-radius: 50%;
 }
 
+/* ===================== SESIÓN Y EDICIÓN ===================== */
 .solo-editor { display: none !important; }
 body.es-editor .solo-editor { display: inline-block !important; }
 
@@ -1146,16 +1213,26 @@ footer {
 }
 
 @media (max-width: 768px) {
+  /* Fila 1: logo + acciones. Fila 2: secciones */
   .navbar {
-    flex-direction: column;
-    gap: 8px;
-    padding: 0.7rem 4%;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 0.6rem 4%;
   }
 
-  nav { width: 100%; justify-content: center; flex-wrap: wrap; gap: 2px; }
-  nav a { padding: 6px 9px; font-size: 0.88rem; white-space: nowrap; }
-  .toggle-anim { margin-left: 2px; padding: 5px 6px 5px 10px; }
-  .toggle-label { display: none; }
+  .logo-text small { display: none; }
+  .nav-actions { padding-left: 0; border-left: 0; }
+
+  .nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+  }
+
+  .nav-links a { padding: 6px 8px; font-size: 0.88rem; }
+  .auth-btn { padding: 8px 12px 8px 10px; }
 
   .hero-buttons { flex-direction: column; }
   .hero-buttons a { width: 100%; }

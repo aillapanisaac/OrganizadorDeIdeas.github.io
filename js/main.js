@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
   btn.setAttribute('aria-pressed', activas);
   btn.title = activas ? 'Apagar animaciones' : 'Encender animaciones';
   btn.setAttribute('aria-label', btn.title);
-  btn.querySelector('.toggle-estado').textContent = activas ? 'On' : 'Off';
+  btn.querySelector('.toggle-estado').textContent = activas ? 'Animaciones encendidas' : 'Animaciones apagadas';
 });
 
 const animar = typeof window.gsap !== 'undefined' && animacionesActivas();
@@ -402,9 +402,12 @@ function guardarNuevoPlan(event) {
 }
 
 // ---------- Firebase y modo edición (los llama js/firebase.js) ----------
-function cargarAventurasRemotas(lista) {
+// Combina los planes de data.js con los guardados en Firebase (Firebase manda)
+function cargarAventurasRemotas(listaRemota) {
   datosRemotos = true;
-  aventuras = lista;
+  const porId = new Map(aventurasIniciales.map(p => [p.id, { ...p }]));
+  listaRemota.forEach(p => porId.set(p.id, { ...porId.get(p.id), ...p }));
+  aventuras = [...porId.values()].filter(p => !p.borrado);
   filtrarAventuras(true);
 }
 
@@ -445,7 +448,7 @@ async function manejarClickEdicion(e) {
       gsap.fromTo(tocados, { scale: 0.6 }, { scale: 1, duration: 0.35, stagger: 0.04, ease: 'back.out(3)', clearProps: 'transform' });
     }
     try {
-      await window.FB.actualizarPuntaje(id, campo, valor);
+      await window.FB.actualizarPuntaje({ ...plan, [campo]: anterior }, campo, valor);
     } catch {
       plan[campo] = anterior; // si no se pudo guardar, vuelve al valor anterior
       reemplazarTarjeta(plan);
@@ -460,7 +463,7 @@ async function manejarClickEdicion(e) {
     const plan = aventuras.find(p => p.id === id);
     if (!plan || !confirm(`¿Borrar "${plan.titulo}" de la lista? No se puede deshacer.`)) return;
     try {
-      await window.FB.borrarPlan(id);
+      await window.FB.borrarPlan(plan);
       aventuras = aventuras.filter(p => p.id !== id);
       filtrarAventuras(true);
     } catch {}

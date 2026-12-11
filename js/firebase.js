@@ -8,7 +8,7 @@ import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
 import {
-  getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp
+  getFirestore, collection, doc, onSnapshot, setDoc, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
 
 // Configuración pública del proyecto (no es una contraseña: las reglas protegen los datos)
@@ -36,7 +36,7 @@ const planesRef = collection(db, 'planes');
 
 let usuario = null;
 let esEditor = false;
-let planesEnNube = null; // null = aún no sabemos; 0 = colección vacía
+let conectado = false;
 
 // ---------- Utilidades ----------
 async function huella(texto) {
@@ -64,22 +64,27 @@ function mensajeError(err) {
 const nombreCorto = u => (u.displayName || u.email || '').split(' ')[0];
 
 // ---------- Sesión ----------
+const ICONO_PERSONA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+const ICONO_SALIR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 16l4-4-4-4"/><path d="M19 12H9"/></svg>';
+
 function pintarSesion() {
   const caja = document.getElementById('auth-box');
   if (!caja) return;
 
   if (!usuario) {
-    caja.innerHTML = `<button class="auth-btn" type="button" id="btn-entrar">Entrar</button>`;
+    caja.innerHTML = `<button class="auth-btn" type="button" id="btn-entrar">${ICONO_PERSONA}<span>Entrar</span></button>`;
     caja.querySelector('#btn-entrar').addEventListener('click', entrar);
     return;
   }
 
+  const inicial = (nombreCorto(usuario)[0] || '?').toUpperCase();
   caja.innerHTML = `
-    <span class="auth-user" title="${usuario.email}">
-      ${usuario.photoURL ? `<img src="${usuario.photoURL}" alt="" referrerpolicy="no-referrer">` : ''}
-      ${nombreCorto(usuario)}${esEditor ? ' ✏️' : ''}
+    <span class="auth-avatar${esEditor ? ' es-editor' : ''}" title="${usuario.email}${esEditor ? ' · puede editar' : ''}">
+      ${usuario.photoURL
+        ? `<img src="${usuario.photoURL}" alt="" referrerpolicy="no-referrer">`
+        : `<span>${inicial}</span>`}
     </span>
-    <button class="auth-btn auth-salir" type="button" id="btn-salir">Salir</button>`;
+    <button class="icon-btn" type="button" id="btn-salir" title="Cerrar sesión" aria-label="Cerrar sesión">${ICONO_SALIR}</button>`;
   caja.querySelector('#btn-salir').addEventListener('click', () => signOut(auth));
 }
 
@@ -104,19 +109,17 @@ onAuthStateChanged(auth, async (u) => {
   esEditor = !!u && u.emailVerified && EDITORES.includes(await huella(u.email || ''));
   pintarSesion();
   activarModoEditor(esEditor);
-  actualizarCajaMigrar();
   if (u && !esEditor) aviso('Puedes ver la lista, pero solo los dueños pueden editarla 🐾');
   if (u && esEditor) aviso(`¡Hola, ${nombreCorto(u)}! Ya puedes editar los puntajes 🐾`, 'ok');
 });
 
 // ---------- Datos en tiempo real ----------
+// Firebase guarda solo los planes que se han editado, agregado o borrado.
+// main.js los combina con los de data.js: lo que está en Firebase manda.
 onSnapshot(planesRef, (snap) => {
   // Si el cambio lo acabamos de hacer nosotros, la tarjeta ya se actualizó sola
   if (snap.metadata.hasPendingWrites) return;
-  planesEnNube = snap.size;
-  actualizarCajaMigrar();
-  if (snap.empty) return; // sin datos en la nube: se siguen mostrando los de data.js
-
+  conectado = true;
   const lista = snap.docs.map(d => {
     const datos = d.data();
     return { ...datos, id: datos.id ?? Number(d.id) };
@@ -127,44 +130,21 @@ onSnapshot(planesRef, (snap) => {
   aviso('No se pudo conectar con la base de datos. Se muestran los planes guardados en la página.', 'error');
 });
 
-// ---------- Subir los planes de data.js (una sola vez) ----------
-function actualizarCajaMigrar() {
-  const caja = document.getElementById('migrar-box');
-  if (!caja) return;
-  caja.hidden = !(esEditor && planesEnNube === 0);
-}
-
-async function subirPlanesIniciales() {
-  const boton = document.getElementById('btn-migrar');
-  boton.disabled = true;
-  boton.textContent = 'Subiendo…';
-  try {
-    const lote = writeBatch(db);
-    aventurasIniciales.forEach(plan => {
-      lote.set(doc(planesRef, String(plan.id)), {
-        ...plan,
-        actualizado: serverTimestamp(),
-        actualizadoPor: usuario.email
-      });
-    });
-    await lote.commit();
-    aviso(`¡Listo! Se subieron ${aventurasIniciales.length} planes a Firebase 🎉`, 'ok');
-  } catch (err) {
-    console.warn(err);
-    aviso(mensajeError(err), 'error');
-    boton.disabled = false;
-    boton.textContent = 'Subir los planes';
-  }
+// Guarda el plan completo (si aún no existía en Firebase, lo crea)
+async function guardarEnNube(plan, extra = {}) {
+  const { actualizado, actualizadoPor, ...datos } = plan;
+  await setDoc(doc(planesRef, String(plan.id)), {
+    ...datos,
+    ...extra,
+    actualizado: serverTimestamp(),
+    actualizadoPor: usuario.email
+  }, { merge: true });
 }
 
 // ---------- Acciones que usa main.js ----------
-async function actualizarPuntaje(id, campo, valor) {
+async function actualizarPuntaje(plan, campo, valor) {
   try {
-    await updateDoc(doc(planesRef, String(id)), {
-      [campo]: valor,
-      actualizado: serverTimestamp(),
-      actualizadoPor: usuario.email
-    });
+    await guardarEnNube(plan, { [campo]: valor });
   } catch (err) {
     console.warn(err);
     aviso(mensajeError(err), 'error');
@@ -174,11 +154,7 @@ async function actualizarPuntaje(id, campo, valor) {
 
 async function guardarPlan(plan) {
   try {
-    await setDoc(doc(planesRef, String(plan.id)), {
-      ...plan,
-      actualizado: serverTimestamp(),
-      actualizadoPor: usuario.email
-    });
+    await guardarEnNube(plan);
     aviso('Plan agregado 🐾', 'ok');
   } catch (err) {
     console.warn(err);
@@ -187,9 +163,10 @@ async function guardarPlan(plan) {
   }
 }
 
-async function borrarPlan(id) {
+// Borrar = marcarlo como borrado, para que no reaparezca desde data.js
+async function borrarPlan(plan) {
   try {
-    await deleteDoc(doc(planesRef, String(id)));
+    await guardarEnNube(plan, { borrado: true });
     aviso('Plan borrado', 'ok');
   } catch (err) {
     console.warn(err);
@@ -203,8 +180,7 @@ window.FB = {
   guardarPlan,
   borrarPlan,
   get esEditor() { return esEditor; },
-  get conectado() { return planesEnNube !== null && planesEnNube > 0; }
+  get conectado() { return conectado; }
 };
 
-document.getElementById('btn-migrar')?.addEventListener('click', subirPlanesIniciales);
 pintarSesion();
