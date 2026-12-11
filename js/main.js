@@ -275,15 +275,29 @@ function crearTarjeta(plan) {
 }
 
 let primeraVez = true;
+// Orden en que se ven las tarjetas ahora. Las actualizaciones silenciosas
+// (guardar un puntaje, cambios desde Firebase) lo respetan para que nada salte.
+let ordenVisible = [];
 
 function renderizarAventuras(lista, silencioso = false) {
   const container = document.getElementById('grid-aventuras');
 
   if (lista.length === 0) {
+    ordenVisible = [];
     container.innerHTML = '<p class="empty-state">No hay planes en esta categoría todavía. Prueba con otra 🐾</p>';
     return;
   }
 
+  // Si son las mismas tarjetas en el mismo orden, solo se actualiza su contenido:
+  // la pantalla no se mueve y no se pierde la tarjeta que estás editando.
+  const ids = lista.map(p => p.id);
+  const mismas = silencioso && ids.length === ordenVisible.length && ids.every((id, i) => id === ordenVisible[i]);
+  if (mismas) {
+    lista.forEach(reemplazarTarjeta);
+    return;
+  }
+
+  ordenVisible = ids;
   container.innerHTML = lista.map(crearTarjeta).join('');
 
   // Actualizaciones de datos (Firebase, modo edición): sin animación de entrada
@@ -326,7 +340,11 @@ function filtrarAventuras(silencioso = false) {
     resultado = resultado.filter(plan => plan.categoria === categoria);
   }
 
-  if (orden === 'score-desc') {
+  if (silencioso && ordenVisible.length) {
+    // Mantener el orden actual; los planes nuevos van al final
+    const pos = id => { const i = ordenVisible.indexOf(id); return i === -1 ? Infinity : i; };
+    resultado.sort((a, b) => pos(a.id) - pos(b.id));
+  } else if (orden === 'score-desc') {
     resultado.sort((a, b) => calcularPuntajeTotal(b) - calcularPuntajeTotal(a));
   } else if (orden === 'score-asc') {
     resultado.sort((a, b) => calcularPuntajeTotal(a) - calcularPuntajeTotal(b));
@@ -423,7 +441,9 @@ function reemplazarTarjeta(plan) {
   if (!vieja) return;
   const tmp = document.createElement('div');
   tmp.innerHTML = crearTarjeta(plan).trim();
-  vieja.replaceWith(tmp.firstElementChild);
+  const nueva = tmp.firstElementChild;
+  if (nueva.innerHTML === vieja.innerHTML) return; // sin cambios: no tocar
+  vieja.replaceWith(nueva);
 }
 
 async function manejarClickEdicion(e) {
