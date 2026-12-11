@@ -102,8 +102,7 @@ const SVG_ANIMALES = {
 };
 
 (function () {
-  const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (typeof window.gsap === 'undefined' || reducir) return;
+  if (typeof window.gsap === 'undefined' || !animacionesActivas()) return;
 
   const paraZona = zona => PERSONAJES.filter(p => (p.donde || 'ambos') === zona || (p.donde || 'ambos') === 'ambos');
 

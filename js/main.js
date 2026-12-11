@@ -17,8 +17,36 @@ const CRITERIOS = [
 ];
 
 // Animaciones solo si GSAP cargó y la persona no pidió reducir movimiento
-const reducirMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const animar = typeof window.gsap !== 'undefined' && !reducirMovimiento;
+// Preferencia de animaciones:
+//  - "on"  → siempre animado (aunque el sistema tenga "reducir movimiento")
+//  - "off" → sin animaciones
+//  - sin elegir → sigue el ajuste del sistema
+const PREF_ANIMACIONES = 'mario_hugo_animaciones';
+
+function animacionesActivas() {
+  let pref = null;
+  try { pref = localStorage.getItem(PREF_ANIMACIONES); } catch (e) {}
+  if (pref === 'on') return true;
+  if (pref === 'off') return false;
+  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function alternarAnimaciones() {
+  const nueva = animacionesActivas() ? 'off' : 'on';
+  try { localStorage.setItem(PREF_ANIMACIONES, nueva); } catch (e) {}
+  location.reload();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('toggle-animaciones');
+  if (!btn) return;
+  const activas = animacionesActivas();
+  btn.setAttribute('aria-pressed', activas);
+  btn.title = activas ? 'Apagar animaciones' : 'Encender animaciones';
+  btn.querySelector('.toggle-estado').textContent = activas ? 'On' : 'Off';
+});
+
+const animar = typeof window.gsap !== 'undefined' && animacionesActivas();
 const hayScroll = animar && typeof window.ScrollTrigger !== 'undefined';
 if (hayScroll) gsap.registerPlugin(ScrollTrigger);
 

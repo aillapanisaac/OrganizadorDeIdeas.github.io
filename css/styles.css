@@ -135,6 +135,35 @@ nav a {
 
 nav a:hover { background: var(--paper-2); }
 
+.toggle-anim {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--ink);
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 6px 8px 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  margin-left: 6px;
+}
+
+.toggle-estado {
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink-soft);
+}
+
+.toggle-anim[aria-pressed="true"] .toggle-estado {
+  background: var(--mint);
+  color: #fff;
+}
+
 /* ===================== BOTONES ===================== */
 .btn-primary,
 .btn-outline,
