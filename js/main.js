@@ -1,4 +1,6 @@
 let aventuras = [];
+let modoEditor = false;    // true cuando entra uno de los dueños (lo decide firebase.js)
+let datosRemotos = false;  // true cuando los planes vienen de Firebase
 
 // ---------- Configuración visual ----------
 const CATEGORIAS = {
@@ -65,7 +67,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const localVersion = localStorage.getItem('mario_hugo_version');
   const CURRENT_VERSION = "3.0"; // Súbela cada vez que edites data.js
 
-  if (!localVersion || localVersion !== CURRENT_VERSION) {
+  if (datosRemotos) {
+    // Firebase ya entregó los planes antes de que terminara de cargar la página
+  } else if (!localVersion || localVersion !== CURRENT_VERSION) {
     aventuras = aventurasIniciales;
     localStorage.setItem('mario_hugo_version', CURRENT_VERSION);
     guardarEnLocalStorage();
@@ -77,6 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
   animarHero();
   iniciarContadorJuntos();
   filtrarAventuras();
+  document.getElementById('grid-aventuras').addEventListener('click', manejarClickEdicion);
 
   // Cerrar modales con Escape o clic afuera
   document.addEventListener('keydown', e => {
@@ -229,19 +234,30 @@ function crearTarjeta(plan) {
   const total = calcularPuntajeTotal(plan);
   const cat = infoCategoria(plan.categoria);
 
-  const barras = CRITERIOS.map(k => `
+  const barras = CRITERIOS.map(k => {
+    const valor = plan[k.campo] || 0;
+    // En modo edición, la barra se reemplaza por 5 perritos que se pueden tocar
+    const control = modoEditor
+      ? `<span class="paws" role="group" aria-label="${k.label}" style="--k:${k.color}">${
+          [1, 2, 3, 4, 5].map(n => `<button type="button" class="paw${n <= valor ? ' on' : ''}"
+            data-campo="${k.campo}" data-valor="${n}" aria-label="${k.label}: ${n} de 5"
+            aria-pressed="${n <= valor}">🐾</button>`).join('')
+        }</span>`
+      : `<span class="meter" style="--k:${k.color}"><i style="--v:${valor}"></i></span>`;
+    return `
     <li class="meter-row">
       <span>${k.label}</span>
-      <span class="meter" style="--k:${k.color}"><i style="--v:${plan[k.campo] || 0}"></i></span>
-      <span class="meter-num">${plan[k.campo] || 0}</span>
-    </li>`).join('');
+      ${control}
+      <span class="meter-num">${valor}</span>
+    </li>`;
+  }).join('');
 
   const puntaje = total > 0
     ? `<span class="dogs-score">${total} <small>/ 20 🐾</small></span>`
     : `<span class="pending-score">Por evaluar 🐾</span>`;
 
   return `
-    <article class="card" style="--cat:${cat.color}">
+    <article class="card" data-id="${plan.id}" style="--cat:${cat.color}">
       <div class="card-media">
         ${htmlMedia(plan)}
         <span class="card-category">${escaparHTML(plan.categoria)} ${cat.emoji}</span>
@@ -253,13 +269,14 @@ function crearTarjeta(plan) {
           <span>Puntaje total</span>
           ${puntaje}
         </div>
+        ${modoEditor ? `<button type="button" class="card-borrar" data-borrar="${plan.id}">Borrar plan</button>` : ''}
       </div>
     </article>`;
 }
 
 let primeraVez = true;
 
-function renderizarAventuras(lista) {
+function renderizarAventuras(lista, silencioso = false) {
   const container = document.getElementById('grid-aventuras');
 
   if (lista.length === 0) {
@@ -268,6 +285,9 @@ function renderizarAventuras(lista) {
   }
 
   container.innerHTML = lista.map(crearTarjeta).join('');
+
+  // Actualizaciones de datos (Firebase, modo edición): sin animación de entrada
+  if (silencioso) return;
 
   // Avisa a los personajes que la lista cambió
   document.dispatchEvent(new CustomEvent('planes:render'));
@@ -296,7 +316,7 @@ function renderizarAventuras(lista) {
   }
 }
 
-function filtrarAventuras() {
+function filtrarAventuras(silencioso = false) {
   const categoria = document.getElementById('filter-category').value;
   const orden = document.getElementById('sort-by').value;
 
@@ -314,7 +334,7 @@ function filtrarAventuras() {
     resultado.sort((a, b) => a.titulo.localeCompare(b.titulo));
   }
 
-  renderizarAventuras(resultado);
+  renderizarAventuras(resultado, silencioso);
 }
 
 // ---------- Modales ----------
@@ -366,11 +386,85 @@ function guardarNuevoPlan(event) {
     factibilidad: parseInt(document.getElementById('score-factibilidad').value)
   };
 
-  aventuras.push(nuevoPlan);
-  guardarEnLocalStorage();
-  filtrarAventuras();
+  if (modoEditor && window.FB) {
+    // Se guarda en Firebase; la lista se actualiza sola al llegar el cambio
+    window.FB.guardarPlan(nuevoPlan).then(() => {
+      aventuras.push(nuevoPlan);
+      filtrarAventuras(true);
+    }).catch(() => {});
+  } else {
+    aventuras.push(nuevoPlan);
+    guardarEnLocalStorage();
+    filtrarAventuras();
+  }
   cerrarModalAgregar();
   document.getElementById('add-form').reset();
+}
+
+// ---------- Firebase y modo edición (los llama js/firebase.js) ----------
+function cargarAventurasRemotas(lista) {
+  datosRemotos = true;
+  aventuras = lista;
+  filtrarAventuras(true);
+}
+
+function activarModoEditor(activo) {
+  if (modoEditor === activo) return;
+  modoEditor = activo;
+  document.body.classList.toggle('es-editor', activo);
+  filtrarAventuras(true);
+}
+
+function reemplazarTarjeta(plan) {
+  const vieja = document.querySelector(`.card[data-id="${plan.id}"]`);
+  if (!vieja) return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = crearTarjeta(plan).trim();
+  vieja.replaceWith(tmp.firstElementChild);
+}
+
+async function manejarClickEdicion(e) {
+  if (!modoEditor || !window.FB) return;
+
+  // Tocar un perrito: cambia el puntaje de ese criterio
+  const paw = e.target.closest('.paw');
+  if (paw) {
+    const id = Number(paw.closest('.card').dataset.id);
+    const plan = aventuras.find(p => p.id === id);
+    if (!plan) return;
+    const campo = paw.dataset.campo;
+    const anterior = plan[campo] || 0;
+    let valor = Number(paw.dataset.valor);
+    if (valor === anterior) valor = valor - 1; // tocar el mismo perrito otra vez baja uno
+
+    plan[campo] = valor;
+    reemplazarTarjeta(plan);
+    if (animar) {
+      const tarjeta = document.querySelector(`.card[data-id="${id}"]`);
+      const tocados = tarjeta.querySelectorAll(`.paw[data-campo="${campo}"].on`);
+      gsap.fromTo(tocados, { scale: 0.6 }, { scale: 1, duration: 0.35, stagger: 0.04, ease: 'back.out(3)', clearProps: 'transform' });
+    }
+    try {
+      await window.FB.actualizarPuntaje(id, campo, valor);
+    } catch {
+      plan[campo] = anterior; // si no se pudo guardar, vuelve al valor anterior
+      reemplazarTarjeta(plan);
+    }
+    return;
+  }
+
+  // Borrar un plan
+  const borrar = e.target.closest('.card-borrar');
+  if (borrar) {
+    const id = Number(borrar.dataset.borrar);
+    const plan = aventuras.find(p => p.id === id);
+    if (!plan || !confirm(`¿Borrar "${plan.titulo}" de la lista? No se puede deshacer.`)) return;
+    try {
+      await window.FB.borrarPlan(id);
+      aventuras = aventuras.filter(p => p.id !== id);
+      filtrarAventuras(true);
+    } catch {}
+  }
 }
 
 function guardarEnLocalStorage() {

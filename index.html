@@ -28,6 +28,8 @@
       <button id="toggle-animaciones" class="toggle-anim" type="button" aria-pressed="false" onclick="alternarAnimaciones()">
         🐾 <span class="toggle-label">Animaciones</span> <span class="toggle-estado">Off</span>
       </button>
+      <!-- Sesión con Google (lo maneja js/firebase.js) -->
+      <div class="auth-box" id="auth-box"></div>
       <!-- <a href="galeria.html" class="btn-primary">Galería 📸</a> -->
       <!-- <button class="btn-primary" onclick="obtenerAventuraAleatoria()">🎲 ¿Qué hacemos hoy?</button>-->
     </nav>
@@ -153,8 +155,14 @@
           </select>
         </div>
 
-        <!--<button class="btn-secondary" onclick="abrirModalAgregar()">+ Agregar plan</button>-->
+        <button class="btn-secondary solo-editor" type="button" onclick="abrirModalAgregar()">+ Agregar plan</button>
       </div>
+    </div>
+
+    <!-- Solo aparece la primera vez, si Firebase está vacío y entró uno de los dueños -->
+    <div class="migrar-box" id="migrar-box" hidden>
+      <p>La base de datos está vacía. ¿Subimos los planes actuales de la página para empezar a editarlos?</p>
+      <button class="btn-primary" type="button" id="btn-migrar">Subir los planes</button>
     </div>
 
     <!-- GRID DE TARJETAS (el escenario permite que los personajes caminen encima) -->
@@ -212,5 +220,6 @@
   <script src="js/data.js"></script>
   <script src="js/main.js"></script>
   <script src="js/personajes.js"></script>
+  <script type="module" src="js/firebase.js"></script>
 </body>
 </html>
