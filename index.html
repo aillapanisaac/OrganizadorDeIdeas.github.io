@@ -6,7 +6,7 @@
   <title>La Lista de Mario Hugo — Nuestras Aventuras</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -22,6 +22,7 @@
     </div>
     <nav>
       <a href="#inicio">Inicio</a>
+      <a href="#juntos">Juntos</a>
       <a href="#como-funciona">Cómo funciona</a>
       <a href="#aventuras">Planes</a>
       <!-- <a href="galeria.html" class="btn-primary">Galería 📸</a> -->
@@ -32,9 +33,9 @@
 <!-- HERO SECTION -->
   <section id="inicio" class="hero">
     <div class="hero-content">
-      <span class="tagline">Planes y aventura.</span>
-      <h1>LA LISTA DE<br><span class="highlight">MARIO HUGO</span> 🐾</h1>
-      <p>Organizamos nuestras ideas, las evaluamos con perritos</p>
+      <span class="tagline">Planes y aventuras</span>
+      <h1><span class="line">La lista de</span><span class="line"><span class="highlight">Mario Hugo</span> 🐾</span></h1>
+      <p>Organizamos nuestras ideas y las evaluamos con perritos.</p>
       <div class="hero-buttons">
         <a href="#aventuras" class="btn-primary">Ver lista de opciones</a>
         <a href="#como-funciona" class="btn-outline">¿Cómo funciona? 🐾</a>
@@ -53,39 +54,61 @@
 </div>
   </section>
 
+  <!-- CONTADOR DE DÍAS JUNTOS -->
+  <section id="juntos" class="together" aria-labelledby="together-title">
+    <div class="together-main">
+      <h2 id="together-title" class="together-days">
+        <span class="together-pre">Llevamos</span>
+        <span class="together-number" id="dias-juntos">0</span>
+        <span class="together-unit">días juntos</span>
+      </h2>
+      <p class="together-since">Desde el 4 de septiembre de 2026 💛</p>
+    </div>
+
+    <ul class="together-stats">
+      <li><strong id="meses-juntos">0</strong><span id="meses-detalle">meses</span></li>
+      <li><strong id="semanas-juntos">0</strong><span>semanas</span></li>
+      <li><strong id="horas-juntos">0</strong><span>horas</span></li>
+      <li><strong id="minutos-juntos">0</strong><span>minutos</span></li>
+      <li class="stat-live"><strong id="segundos-juntos">0</strong><span>segundos</span></li>
+    </ul>
+
+    <p class="together-next" id="proximo-hito"></p>
+  </section>
+
   <!-- METODO DE PRIORIZACION -->
   <section id="como-funciona" class="method-section">
-    <h2>¿CÓMO ELEGIMOS?</h2>
-    <p class="method-subtitle">Usamos un sistema simple evaluando de 1 a 5 🐾 Perritos por categoría:</p>
+    <h2>¿Cómo elegimos?</h2>
+    <p class="method-subtitle">Cada plan recibe de 1 a 5 perritos 🐾 en cuatro criterios. El que suma más, va primero.</p>
     
     <div class="method-equation-container">
-      <div class="method-card">
-        <span class="method-icon"></span>
-        <h3>GANAS</h3>
+      <div class="method-card k-ganas">
+        <span class="method-icon">❤️</span>
+        <h3>Ganas</h3>
         <p>¿Cuántas ganas tenemos de hacerlo?</p>
       </div>
 
       <span class="math-operator">+</span>
 
-      <div class="method-card">
+      <div class="method-card k-impacto">
         <span class="method-icon">⭐</span>
-        <h3>IMPACTO</h3>
+        <h3>Impacto</h3>
         <p>¿Qué tan especial será esta experiencia?</p>
       </div>
 
       <span class="math-operator">+</span>
 
-      <div class="method-card">
+      <div class="method-card k-accesibilidad">
         <span class="method-icon">💰</span>
-        <h3>ACCESIBILIDAD</h3>
+        <h3>Accesibilidad</h3>
         <p>¿Qué tan económico es para el bolsillo?</p>
       </div>
 
       <span class="math-operator">+</span>
 
-      <div class="method-card">
+      <div class="method-card k-factibilidad">
         <span class="method-icon">📅</span>
-        <h3>FACTIBILIDAD</h3>
+        <h3>Factibilidad</h3>
         <p>¿Qué tan fácil es hacerlo ahora?</p>
       </div>
 
@@ -93,22 +116,17 @@
 
       <div class="method-card result-card">
         <span class="method-icon">🏆</span>
-        <h3>PUNTAJE TOTAL</h3>
-        <p>Máximo 20 🐾 Perritos de felicidad</p>
+        <h3>Puntaje total</h3>
+        <p>Máximo 20 perritos de felicidad 🐾</p>
       </div>
-    </div>
-
-
-    <div class="score-summary-banner">
-      <span>🏆 <strong>PUNTAJE TOTAL:</strong> Máximo 20 🐾 Perritos de felicidad</span>
     </div>
   </section>
 
   <!-- CONTENEDOR PRINCIPAL DE AVENTURAS -->
   <section id="aventuras" class="main-container">
     <div class="section-header">
-      <h2>Lista de Planes</h2>
-      
+      <h2>Lista de planes</h2>
+
       <!-- FILTROS Y CONTROLES -->
       <div class="controls">
         <div class="filter-group">
@@ -126,19 +144,21 @@
         <div class="filter-group">
           <label for="sort-by">Ordenar por:</label>
           <select id="sort-by" onchange="filtrarAventuras()">
-            <option value="score-desc">Mayor Puntaje (🐾)</option>
-            <option value="score-asc">Menor Puntaje (🐾)</option>
+            <option value="score-desc">Mayor puntaje (🐾)</option>
+            <option value="score-asc">Menor puntaje (🐾)</option>
             <option value="nombre">Nombre (A-Z)</option>
           </select>
         </div>
 
-         <!--<button class="btn-secondary" onclick="abrirModalAgregar()">+ Agregar Plan</button>-->
+        <!--<button class="btn-secondary" onclick="abrirModalAgregar()">+ Agregar plan</button>-->
       </div>
     </div>
 
-    <!-- GRID DE TARJETAS -->
-    <div id="grid-aventuras" class="cards-grid">
-      <!-- Se genera dinámicamente desde main.js -->
+    <!-- GRID DE TARJETAS (el escenario permite que los personajes caminen encima) -->
+    <div class="plans-stage" id="plans-stage">
+      <div id="grid-aventuras" class="cards-grid">
+        <!-- Se genera dinámicamente desde main.js -->
+      </div>
     </div>
   </section>
 
@@ -165,10 +185,10 @@
           <option value="Entretenimiento">Entretenimiento</option>
           <option value="Relax">Relax</option>
         </select>
-        <input type="url" id="plan-imagen" placeholder="URL de Imagen (opcional)">
+        <input type="text" id="plan-imagen" placeholder="Foto (opcional): assets/planes/mi-foto.jpg o una URL">
         
         <div class="form-scores">
-          <label> Ganas (1-5 🐾): <input type="number" id="score-ganas" min="1" max="5" value="5" required></label>
+          <label>❤️ Ganas (1-5 🐾): <input type="number" id="score-ganas" min="1" max="5" value="5" required></label>
           <label>⭐ Impacto (1-5 🐾): <input type="number" id="score-impacto" min="1" max="5" value="4" required></label>
           <label>💰 Accesibilidad (1-5 🐾): <input type="number" id="score-costo" min="1" max="5" value="4" required></label>
           <label>📅 Factibilidad (1-5 🐾): <input type="number" id="score-factibilidad" min="1" max="5" value="4" required></label>
@@ -184,7 +204,10 @@
     <p>🐾 La Lista de Mario Hugo</p>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
   <script src="js/data.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/personajes.js"></script>
 </body>
 </html>

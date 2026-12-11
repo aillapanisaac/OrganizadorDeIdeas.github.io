@@ -1,11 +1,32 @@
 let aventuras = [];
 
-// Cargar aventuras desde LocalStorage o usar las de data.js
-// Añadir o verificar al inicio de js/main.js
+// ---------- Configuración visual ----------
+const CATEGORIAS = {
+  'Viajes':          { emoji: '✈️', color: 'var(--c-viajes)' },
+  'Naturaleza':      { emoji: '🏕️', color: 'var(--c-naturaleza)' },
+  'Gastronomía':     { emoji: '🍝', color: 'var(--c-gastronomia)' },
+  'Entretenimiento': { emoji: '🎟️', color: 'var(--c-entretenimiento)' },
+  'Relax':           { emoji: '🧘', color: 'var(--c-relax)' }
+};
+
+const CRITERIOS = [
+  { campo: 'ganas',        label: '❤️ Ganas',         color: 'var(--k-ganas)' },
+  { campo: 'impacto',      label: '⭐ Impacto',       color: 'var(--k-impacto)' },
+  { campo: 'costo',        label: '💰 Accesibilidad', color: 'var(--k-accesibilidad)' },
+  { campo: 'factibilidad', label: '📅 Factibilidad',  color: 'var(--k-factibilidad)' }
+];
+
+// Animaciones solo si GSAP cargó y la persona no pidió reducir movimiento
+const reducirMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const animar = typeof window.gsap !== 'undefined' && !reducirMovimiento;
+const hayScroll = animar && typeof window.ScrollTrigger !== 'undefined';
+if (hayScroll) gsap.registerPlugin(ScrollTrigger);
+
+// ---------- Inicio ----------
 document.addEventListener('DOMContentLoaded', () => {
   // Para garantizar que cargue siempre la lista actualizada si cambió el archivo data.js
   const localVersion = localStorage.getItem('mario_hugo_version');
-  const CURRENT_VERSION = "2.0"; // Incrementamos la versión con la nueva lista
+  const CURRENT_VERSION = "3.0"; // Súbela cada vez que edites data.js
 
   if (!localVersion || localVersion !== CURRENT_VERSION) {
     aventuras = aventurasIniciales;
@@ -15,44 +36,218 @@ document.addEventListener('DOMContentLoaded', () => {
     const localData = localStorage.getItem('mario_hugo_aventuras');
     aventuras = localData ? JSON.parse(localData) : aventurasIniciales;
   }
-  
-  renderizarAventuras(aventuras);
+
+  animarHero();
+  iniciarContadorJuntos();
+  filtrarAventuras();
+
+  // Cerrar modales con Escape o clic afuera
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => {
+      if (m.style.display === 'flex') cerrarModalPorId(m.id);
+    });
+  });
+  document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
+    if (e.target === m) cerrarModalPorId(m.id);
+  }));
 });
 
-function calcularPuntajeTotal(plan) {
-  return plan.ganas + plan.impacto + plan.costo + plan.factibilidad;
+// ---------- Contador de días juntos ----------
+const FECHA_INICIO = new Date(2026, 8, 4); // 4 de septiembre de 2026 (los meses parten en 0)
+
+function sumarMeses(fecha, meses) {
+  return new Date(fecha.getFullYear(), fecha.getMonth() + meses, fecha.getDate());
 }
+
+function diasEntre(desde, hasta) {
+  // Usa fechas a medianoche local para que el cambio de horario no mueva el conteo
+  const a = Date.UTC(desde.getFullYear(), desde.getMonth(), desde.getDate());
+  const b = Date.UTC(hasta.getFullYear(), hasta.getMonth(), hasta.getDate());
+  return Math.round((b - a) / 86400000);
+}
+
+function calcularTiempoJuntos(ahora = new Date()) {
+  const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  const dias = diasEntre(FECHA_INICIO, hoy);
+
+  let meses = (hoy.getFullYear() - FECHA_INICIO.getFullYear()) * 12 + (hoy.getMonth() - FECHA_INICIO.getMonth());
+  if (hoy.getDate() < FECHA_INICIO.getDate()) meses--;
+  const diasExtra = diasEntre(sumarMeses(FECHA_INICIO, meses), hoy);
+
+  const proximoMes = sumarMeses(FECHA_INICIO, meses + 1);
+  const faltanMes = diasEntre(hoy, proximoMes);
+  const proximoCien = (Math.floor(dias / 100) + 1) * 100;
+
+  return {
+    dias,
+    meses,
+    diasExtra,
+    semanas: Math.floor(dias / 7),
+    horas: Math.floor((ahora - FECHA_INICIO) / 3600000),
+    minutos: Math.floor((ahora - FECHA_INICIO) / 60000),
+    segundos: Math.floor((ahora - FECHA_INICIO) / 1000),
+    faltanMes,
+    mesesSiguiente: meses + 1,
+    proximoCien,
+    faltanCien: proximoCien - dias
+  };
+}
+
+function plural(n, uno, varios) {
+  return `${n} ${n === 1 ? uno : varios}`;
+}
+
+function textoHito(t) {
+  if (t.diasExtra === 0 && t.meses > 0) {
+    return `🎉 ¡Hoy cumplimos ${plural(t.meses, 'mes', 'meses')}! Próximo: ${t.proximoCien} días en ${plural(t.faltanCien, 'día', 'días')}.`;
+  }
+  return `🐾 Faltan ${plural(t.faltanMes, 'día', 'días')} para cumplir ${plural(t.mesesSiguiente, 'mes', 'meses')} y ${plural(t.faltanCien, 'día', 'días')} para los ${t.proximoCien} días.`;
+}
+
+let contadorAnimando = false;
+
+function pintarContador(t, animarNumero) {
+  const elDias = document.getElementById('dias-juntos');
+  const fmt = n => n.toLocaleString('es-CL');
+
+  document.getElementById('meses-juntos').textContent = t.meses;
+  document.getElementById('meses-detalle').textContent =
+    `${t.meses === 1 ? 'mes' : 'meses'}${t.diasExtra ? ` y ${plural(t.diasExtra, 'día', 'días')}` : ''}`;
+  document.getElementById('semanas-juntos').textContent = fmt(t.semanas);
+  document.getElementById('horas-juntos').textContent = fmt(t.horas);
+  document.getElementById('minutos-juntos').textContent = fmt(t.minutos);
+  document.getElementById('segundos-juntos').textContent = fmt(t.segundos);
+  document.getElementById('proximo-hito').textContent = textoHito(t);
+
+  if (animarNumero && animar) {
+    const contador = { valor: 0 };
+    contadorAnimando = true;
+    gsap.to(contador, {
+      valor: t.dias,
+      duration: 1.6,
+      ease: 'power2.out',
+      delay: 0.6,
+      onUpdate: () => { elDias.textContent = fmt(Math.round(contador.valor)); },
+      onComplete: () => { contadorAnimando = false; }
+    });
+  } else if (!contadorAnimando) {
+    elDias.textContent = fmt(t.dias);
+  }
+}
+
+function iniciarContadorJuntos() {
+  if (!document.getElementById('dias-juntos')) return;
+  pintarContador(calcularTiempoJuntos(), true);
+  // Se actualiza cada segundo (segundos, minutos, horas y cambio de día)
+  setInterval(() => pintarContador(calcularTiempoJuntos(), false), 1000);
+}
+
+function animarHero() {
+  if (!animar) return;
+
+  const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+  tl.from('.navbar', { y: -30, opacity: 0, duration: 0.5 })
+    .from('.tagline', { y: 16, opacity: 0, duration: 0.4 }, '-=0.2')
+    .from('.hero h1 .line', { y: 50, opacity: 0, duration: 0.7, stagger: 0.12 }, '-=0.2')
+    .from('.hero h1 .highlight', { rotate: -12, scale: 0.85, duration: 0.6, ease: 'back.out(2.5)' }, '-=0.45')
+    .from('.hero-content p, .hero-buttons', { y: 20, opacity: 0, duration: 0.5, stagger: 0.1 }, '-=0.4')
+    .from('.mario-hugo-card', { y: -120, rotate: -18, opacity: 0, duration: 0.9, ease: 'bounce.out' }, 0.35)
+    .from('.speech-bubble', { scale: 0, transformOrigin: '0% 100%', duration: 0.5, ease: 'back.out(3)' }, '-=0.15');
+}
+
+// ---------- Utilidades ----------
+function calcularPuntajeTotal(plan) {
+  return (plan.ganas || 0) + (plan.impacto || 0) + (plan.costo || 0) + (plan.factibilidad || 0);
+}
+
+function escaparHTML(texto) {
+  return String(texto ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function infoCategoria(nombre) {
+  return CATEGORIAS[nombre] || { emoji: '🐾', color: 'var(--ink)' };
+}
+
+// Foto del plan o, si no hay (o falla), una ilustración con el emoji de la categoría
+function htmlMedia(plan) {
+  const cat = infoCategoria(plan.categoria);
+  const arte = `<span class="card-art" aria-hidden="true">${cat.emoji}</span>`;
+  if (!plan.imagen) return arte;
+  return `${arte}<img src="${escaparHTML(plan.imagen)}" alt="" class="card-img" loading="lazy" onerror="this.remove()">`;
+}
+
+// ---------- Render ----------
+function crearTarjeta(plan) {
+  const total = calcularPuntajeTotal(plan);
+  const cat = infoCategoria(plan.categoria);
+
+  const barras = CRITERIOS.map(k => `
+    <li class="meter-row">
+      <span>${k.label}</span>
+      <span class="meter" style="--k:${k.color}"><i style="--v:${plan[k.campo] || 0}"></i></span>
+      <span class="meter-num">${plan[k.campo] || 0}</span>
+    </li>`).join('');
+
+  const puntaje = total > 0
+    ? `<span class="dogs-score">${total} <small>/ 20 🐾</small></span>`
+    : `<span class="pending-score">Por evaluar 🐾</span>`;
+
+  return `
+    <article class="card" style="--cat:${cat.color}">
+      <div class="card-media">
+        ${htmlMedia(plan)}
+        <span class="card-category">${escaparHTML(plan.categoria)} ${cat.emoji}</span>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">${escaparHTML(plan.titulo)}</h3>
+        <ul class="meters">${barras}</ul>
+        <div class="total-score-badge">
+          <span>Puntaje total</span>
+          ${puntaje}
+        </div>
+      </div>
+    </article>`;
+}
+
+let primeraVez = true;
 
 function renderizarAventuras(lista) {
   const container = document.getElementById('grid-aventuras');
-  container.innerHTML = '';
 
-  lista.forEach(plan => {
-    const totalPuntos = calcularPuntajeTotal(plan);
-    
-    const cardHTML = `
-      <div class="card">
-        <img src="${plan.imagen || 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600'}" alt="${plan.titulo}" class="card-img">
-        <div class="card-body">
-          <span class="card-category">${plan.categoria}</span>
-          <h3 class="card-title">${plan.titulo}</h3>
-          
-          <div class="card-scores-details">
-            <div>❤️ Ganas: <strong>${plan.ganas}🐾</strong></div>
-            <div>⭐ Impacto: <strong>${plan.impacto}🐾</strong></div>
-            <div>💰 Costo: <strong>${plan.costo}🐾</strong></div>
-            <div>📅 Factible: <strong>${plan.factibilidad}🐾</strong></div>
-          </div>
+  if (lista.length === 0) {
+    container.innerHTML = '<p class="empty-state">No hay planes en esta categoría todavía. Prueba con otra 🐾</p>';
+    return;
+  }
 
-          <div class="total-score-badge">
-            <span>Puntaje total:</span>
-            <span class="dogs-score">${totalPuntos} / 20 🐾</span>
-          </div>
-        </div>
-      </div>
-    `;
-    container.innerHTML += cardHTML;
-  });
+  container.innerHTML = lista.map(crearTarjeta).join('');
+
+  // Avisa a los personajes que la lista cambió
+  document.dispatchEvent(new CustomEvent('planes:render'));
+
+  if (!animar) return;
+  const tarjetas = container.querySelectorAll('.card');
+  const barras = container.querySelectorAll('.meter i');
+
+  const entrar = () => {
+    gsap.from(tarjetas, { y: 30, opacity: 0, duration: 0.5, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity' });
+    gsap.from(barras, { scaleX: 0, duration: 0.8, delay: 0.25, stagger: 0.02, ease: 'power2.out' });
+  };
+
+  // La primera vez esperamos a que la lista entre en pantalla
+  if (primeraVez && hayScroll) {
+    primeraVez = false;
+    gsap.set(tarjetas, { opacity: 0 });
+    ScrollTrigger.create({
+      trigger: container,
+      start: 'top 85%',
+      once: true,
+      onEnter: () => { gsap.set(tarjetas, { opacity: 1 }); entrar(); }
+    });
+  } else {
+    entrar();
+  }
 }
 
 function filtrarAventuras() {
@@ -76,30 +271,39 @@ function filtrarAventuras() {
   renderizarAventuras(resultado);
 }
 
+// ---------- Modales ----------
+function abrirModal(id) {
+  const modal = document.getElementById(id);
+  modal.style.display = 'flex';
+  if (animar) {
+    gsap.fromTo(modal, { opacity: 0 }, { opacity: 1, duration: 0.2 });
+    gsap.fromTo(modal.querySelector('.modal-content'),
+      { y: 40, scale: 0.95 },
+      { y: 0, scale: 1, duration: 0.4, ease: 'back.out(2)' });
+  }
+}
+
+function cerrarModalPorId(id) {
+  const modal = document.getElementById(id);
+  if (!animar) { modal.style.display = 'none'; return; }
+  gsap.to(modal, { opacity: 0, duration: 0.15, onComplete: () => { modal.style.display = 'none'; } });
+}
+
 function obtenerAventuraAleatoria() {
   const planElegido = aventuras[Math.floor(Math.random() * aventuras.length)];
   const total = calcularPuntajeTotal(planElegido);
-  
-  const modalContent = document.getElementById('random-result');
-  modalContent.innerHTML = `
-    <h4>${planElegido.titulo}</h4>
-    <p>Categoría: <strong>${planElegido.categoria}</strong></p>
-    <p style="font-size:1.2rem; margin-top:10px;">Puntaje: <strong>${total} / 20 🐾 Perritos</strong></p>
+
+  document.getElementById('random-result').innerHTML = `
+    <h4>${escaparHTML(planElegido.titulo)}</h4>
+    <p>Categoría: <strong>${escaparHTML(planElegido.categoria)}</strong></p>
+    <p style="font-size:1.2rem; margin-top:10px;">Puntaje: <strong>${total} / 20 🐾</strong></p>
   `;
-  document.getElementById('random-modal').style.display = 'flex';
+  abrirModal('random-modal');
 }
 
-function cerrarModal() {
-  document.getElementById('random-modal').style.display = 'none';
-}
-
-function abrirModalAgregar() {
-  document.getElementById('add-modal').style.display = 'flex';
-}
-
-function cerrarModalAgregar() {
-  document.getElementById('add-modal').style.display = 'none';
-}
+function cerrarModal() { cerrarModalPorId('random-modal'); }
+function abrirModalAgregar() { abrirModal('add-modal'); }
+function cerrarModalAgregar() { cerrarModalPorId('add-modal'); }
 
 function guardarNuevoPlan(event) {
   event.preventDefault();
@@ -108,6 +312,7 @@ function guardarNuevoPlan(event) {
     id: Date.now(),
     titulo: document.getElementById('plan-titulo').value,
     categoria: document.getElementById('plan-categoria').value,
+    estado: 'proximo',
     imagen: document.getElementById('plan-imagen').value,
     ganas: parseInt(document.getElementById('score-ganas').value),
     impacto: parseInt(document.getElementById('score-impacto').value),

@@ -1,4 +1,11 @@
-// Lista de aventuras de La Lista de Mario Hugo 🐾 (Sin localStorage)
+// Lista de planes de La Lista de Mario Hugo 🐾
+//
+// Cada plan tiene:
+//   imagen  → ruta a una foto en assets/planes/ (ej. "assets/planes/fonda.jpg")
+//             o una URL. Si queda vacía, se muestra una ilustración de la categoría.
+//   ganas, impacto, costo (accesibilidad), factibilidad → de 1 a 5 🐾
+//
+// Si cambias este archivo, sube CURRENT_VERSION en main.js para que el navegador lo recargue.
 const aventurasIniciales = [
   {
     id: 1,
@@ -131,57 +138,3 @@ const aventurasIniciales = [
     factibilidad: 0
   }
 ];
-
-function cargarAventuras() {
-  const container = document.getElementById('cards-grid');
-
-  if (!container) {
-    console.error("No se encontró el contenedor con id 'cards-grid' en el HTML.");
-    return;
-  }
-
-  // Limpiar el contenedor antes de dibujar
-  container.innerHTML = '';
-
-  // Ordenar las aventuras de mayor a menor puntaje total
-  const ordenadas = [...aventurasIniciales].sort((a, b) => {
-    const puntajeA = a.ganas + a.impacto + a.costo + a.factibilidad;
-    const puntajeB = b.ganas + b.impacto + b.costo + b.factibilidad;
-    return puntajeB - puntajeA;
-  });
-
-  // Renderizar las tarjetas
-  ordenadas.forEach(item => {
-    const total = item.ganas + item.impacto + item.costo + item.factibilidad;
-
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `
-      <img src="${item.imagen}" alt="${item.titulo}" class="card-img">
-      <div class="card-body">
-        <span class="card-category">${item.categoria}</span>
-        <h3 class="card-title">${item.titulo}</h3>
-        
-        <div class="card-scores-details">
-          <span>❤️ Ganas: ${item.ganas}/5</span>
-          <span>⭐ Impacto: ${item.impacto}/5</span>
-          <span>💰 Acceso: ${item.costo}/5</span>
-          <span>📅 Factible: ${item.factibilidad}/5</span>
-        </div>
-
-        <div class="total-score-badge">
-          <span>Puntaje Total:</span>
-          <span class="dogs-score">${total} / 20 🐾</span>
-        </div>
-      </div>
-    `;
-    container.appendChild(card);
-  });
-}
-
-// Cargar al inicializar el DOM
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', cargarAventuras);
-} else {
-  cargarAventuras();
-}
